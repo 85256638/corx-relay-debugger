@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.1.8
+
+- 修复 GitHub Actions 的 Ubuntu 20.04 容器因挂载工作区所有权不同而触发 Git `safe.directory` 安全检查、导致打包在版本校验阶段提前退出的问题。
+
 ## 1.1.7
 
 - 新增 Ubuntu 20.04 `amd64` Debian 安装包，程序安装到 `/opt/corx-relay-debugger`，同时提供 `/usr/bin/corx-relay-debugger` 和桌面菜单入口。
