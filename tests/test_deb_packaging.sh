@@ -99,11 +99,11 @@ mkdir -p "$EXTRACTED" "$CONTROL"
 dpkg-deb -x "$DEB_PATH" "$EXTRACTED"
 dpkg-deb -e "$DEB_PATH" "$CONTROL"
 
-[[ -x "$EXTRACTED/opt/corx-relay-debugger/corx-relay-debugger" ]] \
+[[ -x "$EXTRACTED/usr/lib/corx-relay-debugger/corx-relay-debugger" ]] \
   || fail "onedir 可执行文件未保留"
 [[ -x "$EXTRACTED/usr/bin/corx-relay-debugger" ]] \
   || fail "/usr/bin wrapper 不可执行"
-assert_file "$EXTRACTED/opt/corx-relay-debugger/_internal/PySide6/Qt/plugins/platforms/libqxcb.so"
+assert_file "$EXTRACTED/usr/lib/corx-relay-debugger/_internal/PySide6/Qt/plugins/platforms/libqxcb.so"
 
 DESKTOP="$EXTRACTED/usr/share/applications/corx-relay-debugger.desktop"
 assert_contains "$DESKTOP" 'Exec=/usr/bin/corx-relay-debugger'
@@ -122,8 +122,8 @@ assert_file "$DOC_DIR/licenses/LGPL-3.txt"
 assert_file "$DOC_DIR/licenses/OFL-1.1.txt"
 assert_file "$DOC_DIR/licenses/Python-copyright.txt"
 assert_file "$DOC_DIR/licenses/PyInstaller-COPYING.txt"
-assert_file "$EXTRACTED/opt/corx-relay-debugger/licenses/Python-copyright.txt"
-assert_file "$EXTRACTED/opt/corx-relay-debugger/licenses/PyInstaller-COPYING.txt"
+assert_file "$EXTRACTED/usr/lib/corx-relay-debugger/licenses/Python-copyright.txt"
+assert_file "$EXTRACTED/usr/lib/corx-relay-debugger/licenses/PyInstaller-COPYING.txt"
 gzip -dc "$DOC_DIR/changelog.Debian.gz" \
   | grep -Fq "corx-relay-debugger ($VERSION-1)" \
   || fail "Debian changelog 版本错误"

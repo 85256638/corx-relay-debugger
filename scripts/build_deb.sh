@@ -60,15 +60,17 @@ trap cleanup EXIT
 
 mkdir -p \
   "$STAGE/DEBIAN" \
-  "$STAGE/opt/corx-relay-debugger" \
   "$STAGE/usr/bin" \
+  "$STAGE/usr/lib/corx-relay-debugger" \
   "$STAGE/usr/share/applications" \
   "$STAGE/usr/share/doc/corx-relay-debugger/licenses"
 
-cp -a -- "$PORTABLE_DIR/." "$STAGE/opt/corx-relay-debugger/"
+cp -a -- "$PORTABLE_DIR/." "$STAGE/usr/lib/corx-relay-debugger/"
 CORX_LICENSE_PYTHON=python3 \
   bash "$ROOT/scripts/stage_binary_licenses.sh" \
-  "$STAGE/opt/corx-relay-debugger"
+  "$STAGE/usr/lib/corx-relay-debugger"
+find "$STAGE/usr/lib/corx-relay-debugger" -type f \
+  \( -name '*.so' -o -name '*.so.*' \) -exec chmod 0644 {} +
 install -m 0755 "$ROOT/packaging/debian/corx-relay-debugger" \
   "$STAGE/usr/bin/corx-relay-debugger"
 install -m 0644 "$ROOT/packaging/corx-relay-debugger.desktop" \
@@ -103,7 +105,7 @@ install -m 0644 "$ROOT/packaging/debian/copyright" "$DOC_DIR/copyright"
 install -m 0644 "$ROOT/packaging/debian/THIRD_PARTY_LICENSES.md" \
   "$DOC_DIR/THIRD_PARTY_LICENSES.md"
 install -m 0644 "$ROOT/THIRD_PARTY_NOTICES.md" "$DOC_DIR/THIRD_PARTY_NOTICES.md"
-cp -a -- "$STAGE/opt/corx-relay-debugger/licenses/." \
+cp -a -- "$STAGE/usr/lib/corx-relay-debugger/licenses/." \
   "$DOC_DIR/licenses/"
 
 if command -v desktop-file-validate >/dev/null 2>&1; then
@@ -111,7 +113,7 @@ if command -v desktop-file-validate >/dev/null 2>&1; then
     "$STAGE/usr/share/applications/corx-relay-debugger.desktop"
 fi
 
-INSTALLED_SIZE="$(du -sk "$STAGE/opt" "$STAGE/usr" | awk '{total += $1} END {print total}')"
+INSTALLED_SIZE="$(du -sk "$STAGE/usr" | awk '{total += $1} END {print total}')"
 [[ "$INSTALLED_SIZE" =~ ^[0-9]+$ ]] || fail "无法计算 Installed-Size"
 
 sed \

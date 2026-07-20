@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.1.11
+
+- 将 Debian 包内的私有 PyInstaller 运行时由 `/opt` 调整到标准的 `/usr/lib/corx-relay-debugger`，并移除共享库不必要的可执行权限，使包符合 Lintian 目录与文件权限规则。
+
 ## 1.1.10
 
 - 让 Ubuntu 依赖脚本测试根据当前是否为 root 校验手动 APT 命令前缀，使同一测试可在 GitHub 普通 runner 与最小构建容器中稳定运行。

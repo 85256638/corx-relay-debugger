@@ -8,5 +8,5 @@ Exec=/usr/bin/corx-relay-debugger
 TryExec=/usr/bin/corx-relay-debugger
 Icon=network-wired
 Terminal=false
-Categories=Development;Utility;
+Categories=Utility;
 StartupNotify=true

@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 
-exec /opt/corx-relay-debugger/corx-relay-debugger "$@"
+exec /usr/lib/corx-relay-debugger/corx-relay-debugger "$@"

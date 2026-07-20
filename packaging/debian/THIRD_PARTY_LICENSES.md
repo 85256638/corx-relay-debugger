@@ -19,7 +19,7 @@ The Ubuntu 20.04 build uses PySide6 Essentials and Shiboken6 6.6.3.1 with Qt
 6.6.3. These components are available under LGPLv3, GPLv3 and commercial
 licensing options. This package uses the dynamically loaded Qt shared-library
 form; recipients may inspect or replace those shared libraries in
-`/opt/corx-relay-debugger/_internal`.
+`/usr/lib/corx-relay-debugger/_internal`.
 
 Copies of LGPLv3 and GPLv3 are installed beside this notice. Corresponding Qt
 and Qt for Python source releases are available from:

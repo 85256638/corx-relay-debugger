@@ -224,7 +224,7 @@ jobs:
 
           for plugin_name in libqxcb.so libqoffscreen.so; do
             plugin="$(
-              find /opt/corx-relay-debugger \
+              find /usr/lib/corx-relay-debugger \
                 -type f -name "$plugin_name" -print -quit
             )"
             if [[ -z "$plugin" ]]; then
