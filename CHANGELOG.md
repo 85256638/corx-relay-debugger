@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.1.9
+
+- 为 Ubuntu 20.04 PyInstaller 构建容器补充 `python3-dev`，提供打包所需的共享 CPython 运行库。
+
 ## 1.1.8
 
 - 修复 GitHub Actions 的 Ubuntu 20.04 容器因挂载工作区所有权不同而触发 Git `safe.directory` 安全检查、导致打包在版本校验阶段提前退出的问题。
