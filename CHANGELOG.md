@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.1.10
+
+- 让 Ubuntu 依赖脚本测试根据当前是否为 root 校验手动 APT 命令前缀，使同一测试可在 GitHub 普通 runner 与最小构建容器中稳定运行。
+
 ## 1.1.9
 
 - 为 Ubuntu 20.04 PyInstaller 构建容器补充 `python3-dev`，提供打包所需的共享 CPython 运行库。

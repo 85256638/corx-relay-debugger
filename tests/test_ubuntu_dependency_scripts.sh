@@ -154,12 +154,15 @@ test_update_failure_uses_cached_index() {
 
 test_install_failure_falls_back_once() {
   new_fixture install_failure
+  local manual_prefix=""
+  (( EUID != 0 )) && manual_prefix="sudo "
   export FAKE_INSTALL_STATUS=42
   run_check 1 --auto-install
   [[ "$(grep -c '^apt-get install' "$FIXTURE/apt.log")" == "1" ]] \
     || fail "自动安装失败后发生了循环重试"
   assert_contains "$FIXTURE/output.log" '自动安装失败（apt-get 退出码：42）'
-  assert_contains "$FIXTURE/output.log" 'sudo apt-get install -y --no-remove libxcb-cursor0 libxkbcommon-x11-0'
+  assert_contains "$FIXTURE/output.log" \
+    "${manual_prefix}apt-get install -y --no-remove libxcb-cursor0 libxkbcommon-x11-0"
   assert_contains "$FIXTURE/output.log" '无需重建 .venv'
 }
 

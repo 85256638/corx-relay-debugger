@@ -1,6 +1,6 @@
 # 科星 CX-5104E-L 继电器调试工具
 
-![Version](https://img.shields.io/badge/version-1.1.9-1769aa)
+![Version](https://img.shields.io/badge/version-1.1.10-1769aa)
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776ab)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-20.04%20%7C%2022.04%20%7C%2024.04-e95420)
 ![Qt](https://img.shields.io/badge/GUI-PySide6-41cd52)
@@ -10,7 +10,7 @@
 > [!WARNING]
 > 这是非官方现场调试工具。连接真实负载前，请先在无负载或低风险测试回路验证 IP、端口、通道映射和继电器动作。
 
-当前版本：**1.1.9**。普通现场机器推荐安装版本匹配的 Ubuntu 20.04 `amd64 .deb`；包内已经包含 Python、PySide6 和应用程序，APT 会按包元数据补齐 Qt/XCB/Wayland 系统库。源码脚本安装继续保留，适合开发、诊断和不使用 Debian 包的环境。
+当前版本：**1.1.10**。普通现场机器推荐安装版本匹配的 Ubuntu 20.04 `amd64 .deb`；包内已经包含 Python、PySide6 和应用程序，APT 会按包元数据补齐 Qt/XCB/Wayland 系统库。源码脚本安装继续保留，适合开发、诊断和不使用 Debian 包的环境。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-preview-dark.png">
@@ -81,8 +81,8 @@ _两套主题使用相同的 1280×840 紧凑布局；截图均连接本地模�
 从 [GitHub Releases](https://github.com/85256638/corx-relay-debugger/releases) 下载同一版本的 `.deb` 和 `.deb.sha256`，在下载目录执行：
 
 ```bash
-sha256sum -c corx-relay-debugger_1.1.9-1_amd64.deb.sha256
-sudo apt install ./corx-relay-debugger_1.1.9-1_amd64.deb
+sha256sum -c corx-relay-debugger_1.1.10-1_amd64.deb.sha256
+sudo apt install ./corx-relay-debugger_1.1.10-1_amd64.deb
 ```
 
 安装后可从应用菜单打开“科星继电器调试工具”，也可以在终端运行：
@@ -300,8 +300,8 @@ bash scripts/build_deb.sh
 主要产物为：
 
 ```text
-dist/corx-relay-debugger_1.1.9-1_amd64.deb
-dist/CORX-Relay-Debugger-linux-x86_64-v1.1.9.tar.gz
+dist/corx-relay-debugger_1.1.10-1_amd64.deb
+dist/CORX-Relay-Debugger-linux-x86_64-v1.1.10.tar.gz
 ```
 
 两者都使用 PyInstaller onedir 运行时，目标机无需安装 Python。`.deb` 额外提供 APT 依赖解析、应用菜单、版本化升级和标准卸载。完整发布流程见 [RELEASING.md](RELEASING.md)。
