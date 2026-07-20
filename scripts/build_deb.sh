@@ -63,7 +63,8 @@ mkdir -p \
   "$STAGE/usr/bin" \
   "$STAGE/usr/lib/corx-relay-debugger" \
   "$STAGE/usr/share/applications" \
-  "$STAGE/usr/share/doc/corx-relay-debugger/licenses"
+  "$STAGE/usr/share/doc/corx-relay-debugger/licenses" \
+  "$STAGE/usr/share/lintian/overrides"
 
 cp -a -- "$PORTABLE_DIR/." "$STAGE/usr/lib/corx-relay-debugger/"
 CORX_LICENSE_PYTHON=python3 \
@@ -75,6 +76,8 @@ install -m 0755 "$ROOT/packaging/debian/corx-relay-debugger" \
   "$STAGE/usr/bin/corx-relay-debugger"
 install -m 0644 "$ROOT/packaging/corx-relay-debugger.desktop" \
   "$STAGE/usr/share/applications/corx-relay-debugger.desktop"
+install -m 0644 "$ROOT/packaging/debian/lintian-overrides" \
+  "$STAGE/usr/share/lintian/overrides/corx-relay-debugger"
 
 DOC_DIR="$STAGE/usr/share/doc/corx-relay-debugger"
 gzip -n -9 -c "$ROOT/CHANGELOG.md" > "$DOC_DIR/changelog.gz"

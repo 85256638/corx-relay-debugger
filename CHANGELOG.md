@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.1.12
+
+- 为 PyInstaller/PySide6 的私有自包含运行时添加限定到 `embedded-library` 的 Lintian override；其他 Debian 规范检查继续严格执行，并由干净容器的动态库与 GUI 冒烟测试验证运行时。
+
 ## 1.1.11
 
 - 将 Debian 包内的私有 PyInstaller 运行时由 `/opt` 调整到标准的 `/usr/lib/corx-relay-debugger`，并移除共享库不必要的可执行权限，使包符合 Lintian 目录与文件权限规则。

@@ -1,0 +1,4 @@
+# PyInstaller and the official PySide6 wheel intentionally provide a private,
+# versioned runtime. Clean-container ldd and GUI smoke tests are the release
+# gate for these embedded libraries; they are never exposed as system shlibs.
+corx-relay-debugger: embedded-library

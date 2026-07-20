@@ -124,6 +124,9 @@ assert_file "$DOC_DIR/licenses/Python-copyright.txt"
 assert_file "$DOC_DIR/licenses/PyInstaller-COPYING.txt"
 assert_file "$EXTRACTED/usr/lib/corx-relay-debugger/licenses/Python-copyright.txt"
 assert_file "$EXTRACTED/usr/lib/corx-relay-debugger/licenses/PyInstaller-COPYING.txt"
+LINTIAN_OVERRIDES="$EXTRACTED/usr/share/lintian/overrides/corx-relay-debugger"
+assert_file "$LINTIAN_OVERRIDES"
+assert_contains "$LINTIAN_OVERRIDES" 'corx-relay-debugger: embedded-library'
 gzip -dc "$DOC_DIR/changelog.Debian.gz" \
   | grep -Fq "corx-relay-debugger ($VERSION-1)" \
   || fail "Debian changelog 版本错误"
