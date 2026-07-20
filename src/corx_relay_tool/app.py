@@ -4,22 +4,24 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtCore import QCoreApplication, QTimer, Qt
 from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtWidgets import QApplication
 
 from .ui.main_window import MainWindow
 from .ui.theme import LIGHT_THEME, apply_application_theme
+from .version import __version__
 
 
 def create_application(argv: list[str] | None = None) -> QApplication:
     QCoreApplication.setOrganizationName("corx-tools")
     QCoreApplication.setOrganizationDomain("local.corx-tools")
     QCoreApplication.setApplicationName("corx-relay-debugger")
-    QCoreApplication.setApplicationVersion("1.1.6")
+    QCoreApplication.setApplicationVersion(__version__)
 
     os.environ.setdefault("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
     app = QApplication(argv if argv is not None else sys.argv)
+    app.setDesktopFileName("corx-relay-debugger")
     app.setAttribute(Qt.ApplicationAttribute.AA_DontShowIconsInMenus, False)
     bundled_families: list[str] = []
     try:
@@ -59,4 +61,6 @@ def main() -> int:
     app = create_application()
     window = MainWindow()
     window.show()
+    if os.environ.get("CORX_SMOKE_TEST") == "1":
+        QTimer.singleShot(750, window.close)
     return app.exec()

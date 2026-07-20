@@ -1,0 +1,13 @@
+Package: corx-relay-debugger
+Version: @VERSION@-@REVISION@
+Section: utils
+Priority: optional
+Architecture: @ARCH@
+Maintainer: CORX Relay Debugger maintainers <85256638@users.noreply.github.com>
+Installed-Size: @INSTALLED_SIZE@
+Depends: libc6 (>= 2.31), libgcc-s1, libstdc++6, libdbus-1-3, libegl1, libgl1, libopengl0, libfontconfig1, libglib2.0-0, libx11-6, libx11-xcb1, libxext6, libxfixes3, libxi6, libxrender1, libxcb1, libxcb-cursor0, libxcb-glx0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-render0, libxcb-shape0, libxcb-shm0, libxcb-sync1, libxcb-util1, libxcb-xfixes0, libxcb-xinerama0, libxcb-xkb1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1
+Homepage: https://github.com/85256638/corx-relay-debugger
+Description: TCP/UDP/Modbus TCP debugger for CORX relay controllers
+ A compact PySide6 desktop tool for connecting to CORX CX-5104E-L relay
+ controllers, controlling and querying four channels, running ordered actions,
+ and inspecting protocol traffic on Ubuntu desktops and remote sessions.

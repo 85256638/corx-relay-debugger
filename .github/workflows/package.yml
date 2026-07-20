@@ -1,0 +1,332 @@
+name: package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CORX_PIP_INDEX_URL: https://pypi.org/simple
+  PIP_INDEX_URL: https://pypi.org/simple
+  PIP_DEFAULT_TIMEOUT: "600"
+  PIP_RETRIES: "10"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  QT_QPA_PLATFORM: offscreen
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build on Ubuntu 20.04
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:20.04
+    outputs:
+      artifact-name: ${{ steps.version.outputs.artifact-name }}
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Install Ubuntu build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            binutils build-essential ca-certificates desktop-file-utils dpkg-dev \
+            file git libdbus-1-3 libegl1 libfontconfig1 libgl1 libopengl0 \
+            libwayland-client0 libwayland-cursor0 libwayland-egl1 libx11-6 \
+            libx11-xcb1 libxext6 libxfixes3 libxi6 libxcb1 libxcb-cursor0 \
+            libxcb-glx0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
+            libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 \
+            libxkbcommon0 libxkbcommon-x11-0 libxrender1 lintian patchelf \
+            python3 python3-pip python3-venv unzip xz-utils zip
+
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Validate version and delivery policy
+        id: version
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          version="$(python3 tools/project_version.py)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release version must use stable X.Y.Z form: $version" >&2
+            exit 1
+          fi
+
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Release tag must use vX.Y.Z form: $GITHUB_REF_NAME" >&2
+              exit 1
+            fi
+            if [[ "$GITHUB_REF_NAME" != "v${version}" ]]; then
+              echo "Tag $GITHUB_REF_NAME does not match project version v${version}." >&2
+              exit 1
+            fi
+          fi
+
+          if [[ "$EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            zero_sha="0000000000000000000000000000000000000000"
+            if [[ -n "$BEFORE_SHA" && "$BEFORE_SHA" != "$zero_sha" ]]; then
+              previous_file="$RUNNER_TEMP/previous-pyproject.toml"
+              git show "${BEFORE_SHA}:pyproject.toml" > "$previous_file"
+              previous_version="$(python3 tools/project_version.py "$previous_file")"
+              if ! dpkg --compare-versions "$version" gt "$previous_version"; then
+                echo "Every delivery to main must increase the project version." >&2
+                echo "Previous: $previous_version; current: $version" >&2
+                exit 1
+              fi
+            fi
+
+            if git rev-parse --quiet --verify "refs/tags/v${version}" >/dev/null; then
+              echo "Version v${version} already has a tag and cannot be reused." >&2
+              exit 1
+            fi
+          fi
+
+          artifact_name="corx-relay-debugger-${version}-ubuntu20.04-amd64"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "artifact-name=$artifact_name" >> "$GITHUB_OUTPUT"
+
+      - name: Run release metadata tests
+        run: python3 -m unittest tests.test_release_metadata -v
+
+      - name: Build portable bundle and Debian package
+        env:
+          CORX_DEB_REVISION: "1"
+        run: |
+          set -euo pipefail
+          bash scripts/build_linux_portable.sh
+          portable_dir="$(readlink -f dist/corx-relay-debugger)"
+          CORX_PORTABLE_DIR="$portable_dir" bash scripts/build_deb.sh
+
+      - name: Run regression tests in build environment
+        run: |
+          set -euo pipefail
+          .build-venv/bin/python -m pip install -r requirements-dev.txt
+          .build-venv/bin/python -m pytest -q
+          bash tests/test_ubuntu_dependency_scripts.sh
+          bash tests/test_deb_packaging.sh
+
+      - name: Create source archive
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          source_name="CORX-Relay-Debugger-source-v${VERSION}.zip"
+          git archive \
+            --format=zip \
+            --prefix="corx-relay-debugger-v${VERSION}/" \
+            --output="dist/${source_name}" \
+            HEAD
+          cd dist
+          sha256sum "$source_name" > "${source_name}.sha256"
+
+      - name: Validate release artifacts
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          deb="dist/corx-relay-debugger_${VERSION}-1_amd64.deb"
+          portable="dist/CORX-Relay-Debugger-linux-x86_64-v${VERSION}.tar.gz"
+          source_zip="dist/CORX-Relay-Debugger-source-v${VERSION}.zip"
+
+          for artifact in "$deb" "$portable" "$source_zip"; do
+            test -s "$artifact"
+            test -s "${artifact}.sha256"
+          done
+
+          cd dist
+          sha256sum -c "$(basename "${deb}.sha256")"
+          sha256sum -c "$(basename "${portable}.sha256")"
+          sha256sum -c "$(basename "${source_zip}.sha256")"
+          cd ..
+
+          test "$(dpkg-deb --field "$deb" Package)" = "corx-relay-debugger"
+          test "$(dpkg-deb --field "$deb" Version)" = "${VERSION}-1"
+          test "$(dpkg-deb --field "$deb" Architecture)" = "amd64"
+
+          for license_file in \
+              Python-copyright.txt PyInstaller-COPYING.txt \
+              LGPL-3.txt OFL-1.1.txt THIRD_PARTY_LICENSES.md; do
+            tar -tzf "$portable" \
+              "corx-relay-debugger/licenses/${license_file}" >/dev/null
+          done
+
+          package_root="$RUNNER_TEMP/deb-root"
+          dpkg-deb --extract "$deb" "$package_root"
+          desktop-file-validate \
+            "$package_root/usr/share/applications/corx-relay-debugger.desktop"
+          lintian "$deb"
+
+      - name: Upload versioned package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.artifact-name }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+          path: |
+            dist/corx-relay-debugger_${{ steps.version.outputs.version }}-1_amd64.deb
+            dist/corx-relay-debugger_${{ steps.version.outputs.version }}-1_amd64.deb.sha256
+            dist/CORX-Relay-Debugger-linux-x86_64-v${{ steps.version.outputs.version }}.tar.gz
+            dist/CORX-Relay-Debugger-linux-x86_64-v${{ steps.version.outputs.version }}.tar.gz.sha256
+            dist/CORX-Relay-Debugger-source-v${{ steps.version.outputs.version }}.zip
+            dist/CORX-Relay-Debugger-source-v${{ steps.version.outputs.version }}.zip.sha256
+
+  smoke-test:
+    name: Clean install and XCB smoke test
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:20.04
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact-name }}
+          path: release-assets
+
+      - name: Verify downloaded checksums
+        working-directory: release-assets
+        run: sha256sum -c *.sha256
+
+      - name: Install package in a clean Ubuntu 20.04 container
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          deb="$(readlink -f "release-assets/corx-relay-debugger_${VERSION}-1_amd64.deb")"
+          apt-get update
+          apt-get install -y --no-install-recommends "$deb"
+          test "$(dpkg-query -W -f='${Version}' corx-relay-debugger)" = "${VERSION}-1"
+          test -x /usr/bin/corx-relay-debugger
+
+          for plugin_name in libqxcb.so libqoffscreen.so; do
+            plugin="$(
+              find /opt/corx-relay-debugger \
+                -type f -name "$plugin_name" -print -quit
+            )"
+            if [[ -z "$plugin" ]]; then
+              echo "Installed package does not contain $plugin_name." >&2
+              exit 1
+            fi
+            report="/tmp/${plugin_name}.ldd.txt"
+            ldd "$plugin" > "$report"
+            if grep -q "not found" "$report"; then
+              cat "$report" >&2
+              exit 1
+            fi
+          done
+
+      - name: Start installed GUI as an unprivileged user
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          apt-get install -y --no-install-recommends passwd util-linux xauth xvfb
+          useradd --create-home --shell /bin/bash corx-smoke
+          install -d -m 0700 -o corx-smoke -g corx-smoke \
+            /tmp/corx-config /tmp/corx-runtime
+
+          run_smoke() {
+            local platform="$1"
+            shift
+            set +e
+            runuser -u corx-smoke -- env \
+              HOME=/home/corx-smoke \
+              XDG_CONFIG_HOME=/tmp/corx-config \
+              XDG_RUNTIME_DIR=/tmp/corx-runtime \
+              CORX_SMOKE_TEST=1 \
+              QT_QPA_PLATFORM="$platform" \
+              timeout --signal=TERM --kill-after=3s 15s \
+              "$@" \
+              > "/tmp/corx-${platform}.out" \
+              2> "/tmp/corx-${platform}.err"
+            status=$?
+            set -e
+            cat "/tmp/corx-${platform}.out"
+            cat "/tmp/corx-${platform}.err" >&2
+            if [[ $status -ne 0 ]]; then
+              echo "$platform smoke test failed with status $status." >&2
+              exit 1
+            fi
+            if grep -Eqi \
+                'could not load.*platform plugin|no qt platform plugin|aborted|core dumped' \
+                "/tmp/corx-${platform}.err"; then
+              echo "$platform smoke test reported a fatal Qt platform error." >&2
+              exit 1
+            fi
+          }
+
+          run_smoke offscreen /usr/bin/corx-relay-debugger
+          run_smoke xcb xvfb-run -a /usr/bin/corx-relay-debugger
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build, smoke-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact-name }}
+          path: release-assets
+
+      - name: Recheck tag and publish immutable assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" != "v${VERSION}" ]]; then
+            echo "Tag $TAG does not match built version v${VERSION}." >&2
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; published assets are never overwritten." >&2
+            exit 1
+          fi
+
+          cd release-assets
+          sha256sum -c *.sha256
+          assets=(
+            "corx-relay-debugger_${VERSION}-1_amd64.deb"
+            "corx-relay-debugger_${VERSION}-1_amd64.deb.sha256"
+            "CORX-Relay-Debugger-linux-x86_64-v${VERSION}.tar.gz"
+            "CORX-Relay-Debugger-linux-x86_64-v${VERSION}.tar.gz.sha256"
+            "CORX-Relay-Debugger-source-v${VERSION}.zip"
+            "CORX-Relay-Debugger-source-v${VERSION}.zip.sha256"
+          )
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+
+          gh release create "$TAG" "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "CORX Relay Debugger ${VERSION}" \
+            --generate-notes

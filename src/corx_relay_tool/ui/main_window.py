@@ -41,6 +41,7 @@ from ..services.device_profiles import DeviceProfile, DeviceProfileStore
 from ..services.protocol_facade import DeviceRejectedError, ProtocolError, ProtocolFacade
 from ..services.settings import AppSettings, SettingsStore
 from ..transport.session_worker import SessionWorker
+from ..version import __version__
 from .theme import (
     DARK_THEME,
     LIGHT_THEME,
@@ -1438,7 +1439,7 @@ class MainWindow(QMainWindow):
         QMessageBox.about(
             self,
             "关于",
-            "科星 CX-5104E-L 继电器调试工具 1.1.6\n\n"
+            f"科星 CX-5104E-L 继电器调试工具 {__version__}\n\n"
             "支持科星 16 进制 TCP/UDP、Modbus TCP 与原始数据调试。\n"
             "这是非官方工具；执行现场控制前请先完成实机验证。",
         )

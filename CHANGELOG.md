@@ -1,5 +1,14 @@
 # 更新记录
 
+## 1.1.7
+
+- 新增 Ubuntu 20.04 `amd64` Debian 安装包，程序安装到 `/opt/corx-relay-debugger`，同时提供 `/usr/bin/corx-relay-debugger` 和桌面菜单入口。
+- `.deb` 内置 Python、PySide6 与应用运行时，并通过 `Depends` 交给 APT 安装 XCB、Wayland、EGL、OpenGL 和字体等系统库；用户配置在升级时保持不变。
+- 新增 Ubuntu 20.04 容器构建、第二个干净容器安装、动态库检查和离屏 GUI 冒烟测试；包强制使用兼容 Ubuntu 20.04 dpkg 的 XZ 压缩。
+- 安装包加入 Debian 变更记录以及 CPython、Qt/PySide6、PyInstaller、Noto 字体的版权与第三方许可说明。
+- 每次推送到 `main` 都生成版本化 `.deb` Actions Artifact；正式 `vX.Y.Z` 标签会自动创建 GitHub Release 并上传 `.deb`、源码 ZIP、便携包和 SHA-256。
+- 增加版本一致性门禁和仓库发布规则，后续交付改动必须升级版本并生成对应 `.deb`，避免应用、文档、标签和安装包版本漂移。
+
 ## 1.1.6
 
 - 新增生产版浅色/深色主题，可通过标题栏快捷按钮或“视图”菜单即时切换；界面布局、网络连接、继电器状态和通信日志在切换期间保持不变。

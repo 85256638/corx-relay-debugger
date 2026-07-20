@@ -1,6 +1,6 @@
 # 科星 CX-5104E-L 继电器调试工具
 
-![Version](https://img.shields.io/badge/version-1.1.6-1769aa)
+![Version](https://img.shields.io/badge/version-1.1.7-1769aa)
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776ab)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-20.04%20%7C%2022.04%20%7C%2024.04-e95420)
 ![Qt](https://img.shields.io/badge/GUI-PySide6-41cd52)
@@ -10,7 +10,7 @@
 > [!WARNING]
 > 这是非官方现场调试工具。连接真实负载前，请先在无负载或低风险测试回路验证 IP、端口、通道映射和继电器动作。
 
-当前版本：**1.1.6**。支持 Ubuntu 20.04 默认的 Python 3.8；安装和启动脚本可以检查常见 Qt/XCB/Wayland 依赖，并在授权后尝试通过 `apt-get` 补齐。本版本新增可即时切换并自动保存的浅色/深色主题，扩展顺序动作、失败继续和自动查询等运行偏好的持久化，并让损坏或非法的 Qt 用户设置安全回退到默认值；同时保留 v1.1.5 对部分网络固件省略 B0 状态校验的安全兼容处理。
+当前版本：**1.1.7**。普通现场机器推荐安装版本匹配的 Ubuntu 20.04 `amd64 .deb`；包内已经包含 Python、PySide6 和应用程序，APT 会按包元数据补齐 Qt/XCB/Wayland 系统库。源码脚本安装继续保留，适合开发、诊断和不使用 Debian 包的环境。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-preview-dark.png">
@@ -74,7 +74,37 @@ _两套主题使用相同的 1280×840 紧凑布局；截图均连接本地模�
 
 ## Ubuntu 安装与运行
 
-主要目标和现场环境为 **Ubuntu 20.04 x86_64**，其自带的 Python 3.8 可直接使用；安装程序会为 Python 3.8 选择兼容的 PySide6 6.6.3.1。代码和依赖脚本同时设计为兼容 Ubuntu 22.04/24.04，欢迎提交不同桌面会话下的实测反馈。
+主要目标和构建基线为 **Ubuntu 20.04 x86_64 / amd64**。`.deb` 在 Ubuntu 20.04 容器中构建，并在第二个干净 Ubuntu 20.04 容器完成安装和图形启动冒烟测试，避免从更新系统引入不兼容的 glibc。
+
+### 推荐：安装 `.deb`
+
+从 [GitHub Releases](https://github.com/85256638/corx-relay-debugger/releases) 下载同一版本的 `.deb` 和 `.deb.sha256`，在下载目录执行：
+
+```bash
+sha256sum -c corx-relay-debugger_1.1.7-1_amd64.deb.sha256
+sudo apt install ./corx-relay-debugger_1.1.7-1_amd64.deb
+```
+
+安装后可从应用菜单打开“科星继电器调试工具”，也可以在终端运行：
+
+```bash
+corx-relay-debugger
+```
+
+升级时直接对新版 `.deb` 再执行 `sudo apt install ./文件名.deb`。卸载程序使用：
+
+```bash
+sudo apt remove corx-relay-debugger
+```
+
+升级或卸载软件包不会主动删除用户目录中的设备配置。配置仍保存在 `~/.config/corx-tools/corx-relay-debugger/`。
+
+> [!NOTE]
+> 应使用 `apt install ./文件.deb`，不要只运行 `dpkg -i`；APT 才会根据 `Depends` 自动安装缺少的图形运行库。当前正式 `.deb` 只发布 `amd64` 架构。
+
+### 备用：源码脚本安装
+
+Ubuntu 20.04 自带的 Python 3.8 可直接使用；脚本会选择兼容的 PySide6 6.6.3.1。代码和依赖脚本也设计为兼容 Ubuntu 22.04/24.04。
 
 直接运行安装脚本即可：
 
@@ -90,8 +120,10 @@ bash scripts/run_ubuntu.sh
 
 ```bash
 sudo apt update
-sudo apt install -y python3-venv libegl1 libgl1 libfontconfig1 libdbus-1-3 \
-  libx11-xcb1 libxkbcommon-x11-0 libxcb1 libxcb-cursor0 libxcb-glx0 \
+sudo apt install -y python3-venv libegl1 libgl1 libopengl0 libfontconfig1 \
+  libdbus-1-3 libx11-6 libx11-xcb1 libxext6 libxfixes3 libxi6 \
+  libxrender1 libxkbcommon0 libxkbcommon-x11-0 libxcb1 libxcb-cursor0 \
+  libxcb-glx0 \
   libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
   libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
   libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1
@@ -239,9 +271,10 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```bash
 python -m pytest -q
 bash tests/test_ubuntu_dependency_scripts.sh
+bash tests/test_deb_packaging.sh
 ```
 
-v1.1.6 当前回归结果为 88 项测试和 34 项子测试通过，另有 11 组 Ubuntu 依赖脚本测试通过。GitHub Actions 会在 Python 3.8 和 3.11 上重复执行同一套测试。
+GitHub Actions 会在 Python 3.8 和 3.11 上执行协议、GUI、配置与版本一致性测试，并静态验证 Debian 包结构。正式版本还会在干净 Ubuntu 20.04 容器安装 `.deb`，检查动态库并启动一次离屏 GUI。
 
 ## 项目结构
 
@@ -254,19 +287,30 @@ packaging/             桌面入口与 PyInstaller 配置
 docs/                  协议依据和界面截图
 ```
 
-## 构建便携包
+## 构建 `.deb` 与便携包
 
 必须在最老的目标 Ubuntu 上构建 Linux 包，不能在 Windows 上可靠地产出 Linux 可执行文件：
 
 ```bash
-bash scripts/build_linux_portable.sh
+bash scripts/build_deb.sh
 ```
 
-产物位于 `dist/CORX-Relay-Debugger-linux-x86_64.tar.gz`。这是 PyInstaller onedir 便携包，目标机无需安装 Python；仍需系统提供常见的 X11/Wayland 图形库。
+`build_deb.sh` 会先构建一次 PyInstaller onedir，随后同时生成版本化便携包和 `.deb`，不会重复编译。只需要便携包时可单独运行 `bash scripts/build_linux_portable.sh`。
+
+主要产物为：
+
+```text
+dist/corx-relay-debugger_1.1.7-1_amd64.deb
+dist/CORX-Relay-Debugger-linux-x86_64-v1.1.7.tar.gz
+```
+
+两者都使用 PyInstaller onedir 运行时，目标机无需安装 Python。`.deb` 额外提供 APT 依赖解析、应用菜单、版本化升级和标准卸载。完整发布流程见 [RELEASING.md](RELEASING.md)。
 
 ## 第三方资产
 
+- 运行时：CPython；`.deb` 随包保留 Ubuntu 提供的完整版权与许可文本。
 - GUI：PySide6 Essentials（LGPL）。
+- 打包：PyInstaller（GPLv2-or-later + Bootloader Exception）。
 - 中文字体：Noto Sans CJK SC，许可证见 `src/corx_relay_tool/assets/fonts/OFL-Noto-CJK.txt`。
 - 参考项目 [iamcc30/tcp-debug-tool](https://github.com/iamcc30/tcp-debug-tool)：本项目只参考通用 TCP 调试工具的产品思路，没有复制其代码。
 

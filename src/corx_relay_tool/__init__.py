@@ -15,6 +15,7 @@ from .domain import (
     RelayState,
 )
 from .protocol import LegacyCodec, ModbusCodec
+from .version import __version__
 
 __all__ = [
     "LegacyAck",
@@ -27,4 +28,5 @@ __all__ = [
     "ModbusWriteMultipleResponse",
     "ModbusWriteSingleResponse",
     "RelayState",
+    "__version__",
 ]

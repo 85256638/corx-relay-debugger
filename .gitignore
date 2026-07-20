@@ -10,9 +10,11 @@ htmlcov/
 
 # Virtual environments and build output
 .venv/
+.build-venv/
 venv/
 build/
 dist/
+*.deb
 *.zip
 *.tar.gz
 

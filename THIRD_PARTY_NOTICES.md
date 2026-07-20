@@ -4,6 +4,12 @@ This repository contains or depends on the following third-party components.
 Their licenses apply to those components independently of the project-level
 license, if one is added.
 
+## CPython
+
+PyInstaller binary builds bundle the CPython runtime and parts of its standard
+library. Debian packages include the matching Ubuntu CPython copyright and
+license notice under `/usr/share/doc/corx-relay-debugger/licenses/`.
+
 ## PySide6 Essentials, Shiboken6 and Qt
 
 The desktop application uses PySide6 Essentials and Shiboken6. Qt for Python

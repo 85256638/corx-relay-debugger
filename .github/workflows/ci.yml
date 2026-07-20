@@ -38,3 +38,6 @@ jobs:
         run: python -m pytest -q
       - name: Test Ubuntu dependency scripts
         run: bash tests/test_ubuntu_dependency_scripts.sh
+      - name: Test Debian packaging scripts
+        if: matrix.python-version == '3.11'
+        run: bash tests/test_deb_packaging.sh

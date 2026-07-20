@@ -18,6 +18,7 @@ import sys
 if sys.version_info < (3, 8):
     raise SystemExit("错误：需要 Python 3.8 或更高版本")
 PY
+VERSION="$(python3 "$ROOT/tools/project_version.py")"
 if ! python3 -m venv .build-venv; then
   echo "无法创建构建环境；请先安装 python3-venv。" >&2
   exit 1
@@ -38,10 +39,15 @@ fi
 python -m pip install --upgrade "${PIP_BOOTSTRAP[@]}"
 python -m pip install --no-build-isolation -e '.[build]'
 pyinstaller --noconfirm --clean packaging/corx-relay-debugger.spec
+bash "$ROOT/scripts/stage_binary_licenses.sh" \
+  "$ROOT/dist/corx-relay-debugger"
 
 ARCH="$(uname -m)"
-tar -czf "dist/CORX-Relay-Debugger-linux-${ARCH}.tar.gz" -C dist corx-relay-debugger
-sha256sum "dist/CORX-Relay-Debugger-linux-${ARCH}.tar.gz" \
-  > "dist/CORX-Relay-Debugger-linux-${ARCH}.tar.gz.sha256"
+ARCHIVE="CORX-Relay-Debugger-linux-${ARCH}-v${VERSION}.tar.gz"
+tar -czf "dist/$ARCHIVE" -C dist corx-relay-debugger
+(
+  cd dist
+  sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+)
 
-echo "产物：dist/CORX-Relay-Debugger-linux-${ARCH}.tar.gz"
+echo "产物：dist/$ARCHIVE"

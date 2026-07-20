@@ -1,0 +1,21 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: corx-relay-debugger
+Source: https://github.com/85256638/corx-relay-debugger
+
+Files: *
+Copyright: 2026 CORX Relay Debugger project contributors
+License: all-rights-reserved
+ This project currently grants no project-level redistribution or modification
+ license. Publication of the source code does not waive the copyright holders'
+ rights. Third-party components remain governed by their own licenses as listed
+ below and in THIRD_PARTY_LICENSES.md.
+Comment:
+ Linux binary distributions also contain CPython (PSF and component-specific
+ terms), PySide6/Shiboken6/Qt (LGPL-3.0-or-later), and the PyInstaller
+ bootloader (GPL-2.0-or-later with Bootloader Exception). Complete notices and
+ license texts accompany every binary distribution in its licenses directory.
+
+Files: src/corx_relay_tool/assets/fonts/NotoSansCJKsc-Regular.otf
+Copyright: 2014-2021 Adobe and Google
+License: OFL-1.1
+ The complete SIL Open Font License 1.1 accompanies the binary package.
