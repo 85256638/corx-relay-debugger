@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "profile_id": "corx-cx5104e-l",
+  "vendor": "CORX / 科星互联",
+  "model": "CX-5104E-L",
+  "relay_channels": 4,
+  "verification_status": "provisional",
+  "warning_zh": "私有协议文档文件名标注‘不推荐’，Modbus 映射来自配套 Windows 软件静态分析；投入现场前必须实机验证。",
+  "legacy": {
+    "address": 1,
+    "software_default_host": "192.168.0.18",
+    "software_default_port": 50000,
+    "transport": ["tcp", "udp"],
+    "checksum": "CH=sum(function..enable)&0xff; CL=(CH*2)&0xff",
+    "query_hex": "CC DD B0 01 00 00 0D BE 7C",
+    "all_on_4ch_hex": "CC DD A1 01 00 0F 00 0F C0 80",
+    "all_off_4ch_hex": "CC DD A1 01 00 00 00 0F B1 62"
+  },
+  "modbus_tcp": {
+    "default_port": 502,
+    "default_unit_id": 1,
+    "default_coil_base": 0,
+    "wire_coil_quantity": 8,
+    "functions": [1, 5, 15],
+    "vendor_virtual_all_on_coil": 50,
+    "vendor_virtual_all_off_coil": 51,
+    "source": "CX-5X0XE Windows configuration utility V2.0.4 static command vectors"
+  }
+}

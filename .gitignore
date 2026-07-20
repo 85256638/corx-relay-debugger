@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments and build output
+.venv/
+venv/
+build/
+dist/
+*.zip
+*.tar.gz
+
+# Local runtime data
+device_profiles.json
+*.log
+*.csv
+core
+core.*
+*.core
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local QA and document-review artifacts
+.qa-*/
+.verify-*/
+.docx-review-*/
+
+# Internal design explorations are not part of the production application
+design-demos/
+design-spec.md
+product-facts.md
