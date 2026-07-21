@@ -106,15 +106,17 @@ class LegacyCodec:
         *,
         channel_count: int = 4,
         allow_omitted_status_checksum: bool = False,
+        allow_aa_tail_status_checksum: bool = False,
         expected_address: int | None = None,
     ) -> LegacyAck | LegacyRelayStatus | LegacyActiveUpload:
         """Parse ``OK!``, a B0 status reply, or a C0 active upload.
 
         Some network-controller firmware follows the vendor document's
         optional-checksum rule by returning ``00 00`` for a B0 status frame.
-        Callers must opt in explicitly; every other checksum mismatch remains
-        an error. ``expected_address`` binds a B0 reply to the queried device
-        address when supplied.
+        Field-captured CX-5104E-L firmware also returns a valid first checksum
+        byte followed by a fixed ``AA`` tail. Both compatibility forms require
+        explicit opt-in; every other mismatch remains an error.
+        ``expected_address`` binds a B0 reply to the queried device address.
         """
 
         _validate_channel_count(channel_count)
@@ -131,6 +133,7 @@ class LegacyCodec:
                 raw,
                 channel_count,
                 allow_omitted_checksum=allow_omitted_status_checksum,
+                allow_aa_tail_checksum=allow_aa_tail_status_checksum,
                 expected_address=expected_address,
             )
         if raw.startswith(_UPLOAD_HEADER):
@@ -143,6 +146,7 @@ def _parse_status(
     channel_count: int,
     *,
     allow_omitted_checksum: bool,
+    allow_aa_tail_checksum: bool,
     expected_address: int | None,
 ) -> LegacyRelayStatus:
     if len(raw) != 9:
@@ -160,11 +164,19 @@ def _parse_status(
 
     received_checksum = raw[7:9]
     expected_checksum = _double_checksum(raw[2:7])
-    checksum_verified = received_checksum == expected_checksum
-    if not checksum_verified and not (
-        allow_omitted_checksum and received_checksum == b"\x00\x00"
+    if received_checksum == expected_checksum:
+        checksum_mode = "double"
+    elif allow_omitted_checksum and received_checksum == b"\x00\x00":
+        checksum_mode = "omitted"
+    elif (
+        allow_aa_tail_checksum
+        and received_checksum[0] == expected_checksum[0]
+        and received_checksum[1] == 0xAA
     ):
+        checksum_mode = "first_byte_aa_tail"
+    else:
         _verify_double_checksum(raw[2:7], received_checksum)
+        raise AssertionError("unreachable checksum verification branch")
 
     mask = int.from_bytes(raw[4:6], "big")
     try:
@@ -175,7 +187,8 @@ def _parse_status(
         address=raw[3],
         state=state,
         raw=raw,
-        checksum_verified=checksum_verified,
+        checksum_verified=checksum_mode == "double",
+        checksum_mode=checksum_mode,
     )
 
 

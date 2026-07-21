@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Union
+from typing import Literal, Union
 
 
 @dataclass(frozen=True)
@@ -86,10 +86,31 @@ class LegacyRelayStatus:
     state: RelayState
     raw: bytes
     checksum_verified: bool = True
+    checksum_mode: Literal["double", "first_byte_aa_tail", "omitted"] | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.checksum_verified, bool):
+            raise TypeError("checksum_verified must be bool")
+        mode = self.checksum_mode
+        if mode is None:
+            mode = "double" if self.checksum_verified else "omitted"
+            object.__setattr__(self, "checksum_mode", mode)
+        elif mode not in {"double", "first_byte_aa_tail", "omitted"}:
+            raise ValueError(f"unsupported legacy checksum mode: {mode}")
+        if self.checksum_verified != (mode == "double"):
+            raise ValueError(
+                "checksum_verified must be true exactly when checksum_mode is double"
+            )
 
     @property
     def mask(self) -> int:
         return self.state.mask
+
+    @property
+    def payload_checksum_verified(self) -> bool:
+        """Whether at least CH verifies the function-through-end payload."""
+
+        return self.checksum_mode != "omitted"
 
 
 @dataclass(frozen=True)

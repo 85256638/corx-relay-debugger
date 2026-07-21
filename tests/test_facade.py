@@ -84,13 +84,27 @@ class ProtocolFacadeResponseTests(unittest.TestCase):
         self.assertIn("收到 00 00", parsed["notices"][0])
         self.assertIn("C3 86", parsed["notices"][0])
 
+    def test_legacy_field_aa_tail_uses_first_byte_compatibility_mode(self) -> None:
+        request = {"operation": "query", "legacy_address": 1}
+        response = parse_hex("AA BB B0 01 00 0F 0D CD AA")
+        parsed = self.facade.parse_response(
+            mode="legacy_tcp", request=request, response=response
+        )
+        self.assertEqual(parsed["states"], (True, True, True, True))
+        self.assertEqual(parsed["verification"], "checksum_first_byte")
+        self.assertEqual(parsed["warnings"], [])
+        self.assertEqual(parsed["notice_codes"], ["legacy_b0_checksum_aa_tail"])
+        self.assertIn("首校验字节 CD", parsed["notices"][0])
+        self.assertIn("尾字节 AA", parsed["notices"][0])
+        self.assertIn("CD 9A", parsed["notices"][0])
+
     def test_legacy_nonzero_bad_checksum_is_rejected(self) -> None:
         request = {"operation": "query"}
         with self.assertRaisesRegex(ProtocolError, "checksum mismatch"):
             self.facade.parse_response(
                 mode="legacy_tcp",
                 request=request,
-                response=parse_hex("AA BB B0 01 00 05 0D C3 87"),
+                response=parse_hex("AA BB B0 01 00 05 0D C2 AA"),
             )
 
     def test_legacy_status_address_must_match_request(self) -> None:

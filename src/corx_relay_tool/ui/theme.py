@@ -338,8 +338,10 @@ QLabel#communicationDetail[commState="ok"] {{
 }}
 QLabel#connectionBadge[commState="peer"],
 QLabel#connectionBadge[commState="unverified"],
+QLabel#connectionBadge[commState="partial"],
 QLabel#communicationDetail[commState="peer"],
-QLabel#communicationDetail[commState="unverified"] {{
+QLabel#communicationDetail[commState="unverified"],
+QLabel#communicationDetail[commState="partial"] {{
     color: {p['info']}; background: {p['info_bg']}; border: 1px solid {p['info_border']};
 }}
 QLabel#connectionBadge[commState="error"],

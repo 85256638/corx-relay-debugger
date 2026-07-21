@@ -39,10 +39,31 @@ class _OmittedChecksumLegacyHandler(socketserver.BaseRequestHandler):
             self.request.sendall(bytes.fromhex("AA BB B0 01 00 00 0D 00 00"))
 
 
+class _AaTailChecksumLegacyHandler(socketserver.BaseRequestHandler):
+    def handle(self) -> None:
+        frame = bytes.fromhex("AA BB B0 01 00 0F 0D CD AA")
+        while self.request.recv(4096):
+            self.request.sendall(frame[:4])
+            time.sleep(0.01)
+            self.request.sendall(frame[4:])
+
+
 class _CorruptChecksumLegacyHandler(socketserver.BaseRequestHandler):
     def handle(self) -> None:
         while self.request.recv(4096):
-            self.request.sendall(bytes.fromhex("AA BB B0 01 00 00 0D BE 7D"))
+            self.request.sendall(bytes.fromhex("AA BB B0 01 00 00 0D BF AA"))
+
+
+class _ValidThenCorruptAaTailLegacyHandler(socketserver.BaseRequestHandler):
+    def handle(self) -> None:
+        responses = (
+            bytes.fromhex("AA BB B0 01 00 0F 0D CD AA"),
+            bytes.fromhex("AA BB B0 01 00 00 0D BF AA"),
+        )
+        index = 0
+        while self.request.recv(4096):
+            self.request.sendall(responses[min(index, len(responses) - 1)])
+            index += 1
 
 
 class _ChangingOmittedChecksumLegacyHandler(socketserver.BaseRequestHandler):
@@ -658,6 +679,58 @@ class MainWindowSimulatorSmokeTests(unittest.TestCase):
             server.server_close()
             thread.join(timeout=2)
 
+    def test_field_aa_tail_reply_is_accepted_and_marked_compatible(self) -> None:
+        from corx_relay_tool.ui.main_window import MainWindow
+
+        server = _ThreadedTCPServer(
+            ("127.0.0.1", 0), _AaTailChecksumLegacyHandler
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            window = MainWindow()
+            window.host_edit.setText("127.0.0.1")
+            window.port_spin.setValue(server.server_address[1])
+            window.timeout_spin.setValue(400)
+            window.retry_spin.setValue(0)
+            window.show()
+            window._toggle_connection()
+            self.wait_until(
+                lambda: window._connected
+                and not window._busy
+                and "兼容校验" in window.connection_badge.text()
+            )
+            self.assertEqual(window.connect_button.text(), "断开")
+            self.assertTrue(window._communication_verified)
+            self.assertEqual(
+                tuple(card._state for card in window.relay_cards.values()),
+                ("on",) * 4,
+            )
+            self.assertIn("首校验通过", window.communication_detail.text())
+            self.assertIn("CD 9A", window.communication_detail.toolTip())
+            self.assertTrue(window._query_all("test"))
+            self.wait_until(lambda: not window._busy)
+            compatibility_notices = [
+                entry
+                for entry in window.traffic_log.entries
+                if entry.direction == "INFO" and "B0 兼容校验" in entry.operation
+            ]
+            self.assertEqual(len(compatibility_notices), 1)
+            self.assertFalse(
+                any(
+                    entry.direction == "ERROR" and "checksum mismatch" in entry.operation
+                    for entry in window.traffic_log.entries
+                )
+            )
+            window._disconnect()
+            self.wait_until(lambda: not window._connected)
+            window.close()
+            self.app.processEvents()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
     def test_nonzero_corrupt_checksum_is_rejected_without_state_update(self) -> None:
         from corx_relay_tool.ui.main_window import MainWindow
 
@@ -683,6 +756,52 @@ class MainWindowSimulatorSmokeTests(unittest.TestCase):
             self.assertTrue(
                 all(card._state == "unknown" for card in window.relay_cards.values())
             )
+            window._disconnect()
+            self.wait_until(lambda: not window._connected)
+            window.close()
+            self.app.processEvents()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+    def test_corrupt_reply_does_not_replace_previous_compatible_state(self) -> None:
+        from corx_relay_tool.ui.main_window import MainWindow
+
+        server = _ThreadedTCPServer(
+            ("127.0.0.1", 0), _ValidThenCorruptAaTailLegacyHandler
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            window = MainWindow()
+            window.host_edit.setText("127.0.0.1")
+            window.port_spin.setValue(server.server_address[1])
+            window.timeout_spin.setValue(400)
+            window.retry_spin.setValue(0)
+            window.show()
+            window._toggle_connection()
+            self.wait_until(
+                lambda: window._connected
+                and not window._busy
+                and "兼容校验" in window.connection_badge.text()
+            )
+            self.assertEqual(
+                tuple(card._state for card in window.relay_cards.values()),
+                ("on",) * 4,
+            )
+
+            self.assertTrue(window._query_all("test"))
+            self.wait_until(
+                lambda: not window._busy
+                and "通讯异常" in window.connection_badge.text()
+            )
+            self.assertFalse(window._communication_verified)
+            self.assertEqual(
+                tuple(card._state for card in window.relay_cards.values()),
+                ("on",) * 4,
+            )
+            self.assertIn("checksum mismatch", window.status_message.text())
             window._disconnect()
             self.wait_until(lambda: not window._connected)
             window.close()

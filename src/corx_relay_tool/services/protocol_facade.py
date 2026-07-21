@@ -175,12 +175,16 @@ class ProtocolFacade:
             response,
             channel_count=self.channel_count,
             allow_omitted_status_checksum=True,
+            allow_aa_tail_status_checksum=True,
             expected_address=int(request.get("legacy_address", 1)),
         )
 
         if isinstance(parsed, LegacyRelayStatus):
             verification = "verified"
-            if not parsed.checksum_verified:
+            notice_code = ""
+            if parsed.checksum_mode == "double":
+                pass
+            elif parsed.checksum_mode == "omitted":
                 checksum_first = sum(parsed.raw[2:7]) & 0xFF
                 expected = bytes((checksum_first, (checksum_first * 2) & 0xFF))
                 notices.append(
@@ -188,16 +192,28 @@ class ProtocolFacade:
                     f"{expected.hex(' ').upper()}；状态按未校验模式显示。"
                 )
                 verification = "checksum_omitted"
+                notice_code = "legacy_b0_checksum_omitted"
+            elif parsed.checksum_mode == "first_byte_aa_tail":
+                checksum_first = sum(parsed.raw[2:7]) & 0xFF
+                expected = bytes((checksum_first, (checksum_first * 2) & 0xFF))
+                notices.append(
+                    "该固件使用 B0 兼容校验：首校验字节 "
+                    f"{checksum_first:02X} 与响应内容一致，收到尾字节 AA；"
+                    "按文档完整双校验应为 "
+                    f"{expected.hex(' ').upper()}。状态已通过首校验字节验证。"
+                )
+                verification = "checksum_first_byte"
+                notice_code = "legacy_b0_checksum_aa_tail"
+            else:
+                raise ProtocolError(
+                    f"不支持的科星 B0 校验模式：{parsed.checksum_mode}"
+                )
             return {
                 "states": parsed.state.channels,
                 "raw": parsed.raw,
                 "warnings": warnings,
                 "notices": notices,
-                "notice_codes": (
-                    ["legacy_b0_checksum_omitted"]
-                    if verification == "checksum_omitted"
-                    else []
-                ),
+                "notice_codes": [notice_code] if notice_code else [],
                 "verification": verification,
             }
         if isinstance(parsed, LegacyActiveUpload):

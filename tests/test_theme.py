@@ -46,6 +46,7 @@ class ThemeTests(unittest.TestCase):
             self.assertNotIn("{p[", stylesheet)
             self.assertIn("QLabel#connectionBadge", stylesheet)
             self.assertIn('commState="ok"', stylesheet)
+            self.assertIn('commState="partial"', stylesheet)
 
     def test_essential_text_and_action_contrast_is_at_least_4_5(self) -> None:
         for theme in (LIGHT_THEME, DARK_THEME):

@@ -505,7 +505,8 @@ class MainWindow(QMainWindow):
             <p><b>科星 16 进制协议</b>：采用原始字节帧，不是 ASCII 十六进制字符串。
             单路控制使用 <code>CC DD A1 01 SH SL EH EL CH CL</code>；状态查询固定为
             <code>CC DD B0 01 00 00 0D BE 7C</code>。</p>
-            <p><b>校验</b>：CH 为功能码至使能位各字节之和的低 8 位，CL 为 CH×2 的低 8 位；不是 CRC-16。</p>
+            <p><b>校验</b>：CH 为功能码至结束/使能位各字节之和的低 8 位，CL 为 CH×2 的低 8 位；不是 CRC-16。
+            部分 CX-5104E-L 网络固件的 B0 响应使用“正确 CH + 固定 AA 尾字节”，本工具会以蓝色兼容校验状态明确标识。</p>
             <p><b>顺序控制</b>：本工具按用户设置的间隔逐路发送 A1 明确开/关帧，不使用文档中有歧义、且依赖厂商预设时间的 33/35/44 指令。</p>
             <p><b>Modbus TCP</b>：使用标准功能码 01（读线圈）、05（写单线圈）、0F（写多线圈）。
             默认 Unit ID=1、线圈起址=0；不同固件可在连接栏修改。</p>
@@ -1088,6 +1089,9 @@ class MainWindow(QMainWindow):
             if verification == "checksum_omitted":
                 detail = notices[0] if notices else "B0 状态帧未提供校验。"
                 self._mark_checksum_omitted(elapsed_ms, detail)
+            elif verification == "checksum_first_byte":
+                detail = notices[0] if notices else "B0 首校验字节有效，尾字节为 AA。"
+                self._mark_checksum_compatible(elapsed_ms, detail)
             elif warnings:
                 self._mark_communication_warning(elapsed_ms, warnings[0])
             elif request["operation"] == "raw":
@@ -1096,6 +1100,8 @@ class MainWindow(QMainWindow):
                 self._mark_communication_success(elapsed_ms)
         if verification == "checksum_omitted":
             self.status_message.setText(f"{request['label']}完成（固件未提供 B0 校验）")
+        elif verification == "checksum_first_byte":
+            self.status_message.setText(f"{request['label']}成功（B0 兼容校验）")
         else:
             self.status_message.setText(f"{request['label']}成功")
         self._finish_request_common()
@@ -1298,6 +1304,7 @@ class MainWindow(QMainWindow):
             "ok": "● 通讯正常",
             "peer": "● 对端响应",
             "unverified": "● 固件无校验",
+            "partial": "● 兼容校验",
             "warning": "● 需核对",
             "rejected": "● 命令被拒",
             "error": "● 通讯异常",
@@ -1344,6 +1351,17 @@ class MainWindow(QMainWindow):
         self._set_connection_visual(
             "unverified",
             "B0 状态有效 · 固件未启用校验 · "
+            f"{self._last_response_at} · RTT {elapsed_ms:.0f} ms",
+        )
+        self.communication_detail.setToolTip(detail)
+
+    def _mark_checksum_compatible(self, elapsed_ms: float, detail: str) -> None:
+        self._communication_verified = True
+        self._last_rtt_ms = elapsed_ms
+        self._last_response_at = datetime.now().strftime("%H:%M:%S")
+        self._set_connection_visual(
+            "partial",
+            "通讯状态：继电器响应有效 · B0 首校验通过（固件 AA 尾字节） · "
             f"{self._last_response_at} · RTT {elapsed_ms:.0f} ms",
         )
         self.communication_detail.setToolTip(detail)

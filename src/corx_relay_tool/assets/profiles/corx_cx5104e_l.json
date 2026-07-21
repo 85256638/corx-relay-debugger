@@ -11,7 +11,7 @@
     "software_default_host": "192.168.0.18",
     "software_default_port": 50000,
     "transport": ["tcp", "udp"],
-    "checksum": "CH=sum(function..enable)&0xff; CL=(CH*2)&0xff",
+    "checksum": "full CH/CL; field-compatible CH+AA tail; exact 00 00 omitted",
     "query_hex": "CC DD B0 01 00 00 0D BE 7C",
     "all_on_4ch_hex": "CC DD A1 01 00 0F 00 0F C0 80",
     "all_off_4ch_hex": "CC DD A1 01 00 00 00 0F B1 62"

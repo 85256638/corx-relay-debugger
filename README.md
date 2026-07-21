@@ -1,6 +1,6 @@
 # 科星 CX-5104E-L 继电器调试工具
 
-![Version](https://img.shields.io/badge/version-1.1.12-1769aa)
+![Version](https://img.shields.io/badge/version-1.1.13-1769aa)
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776ab)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-20.04%20%7C%2022.04%20%7C%2024.04-e95420)
 ![Qt](https://img.shields.io/badge/GUI-PySide6-41cd52)
@@ -10,7 +10,7 @@
 > [!WARNING]
 > 这是非官方现场调试工具。连接真实负载前，请先在无负载或低风险测试回路验证 IP、端口、通道映射和继电器动作。
 
-当前版本：**1.1.12**。普通现场机器推荐安装版本匹配的 Ubuntu 20.04 `amd64 .deb`；包内已经包含 Python、PySide6 和应用程序，APT 会按包元数据补齐 Qt/XCB/Wayland 系统库。源码脚本安装继续保留，适合开发、诊断和不使用 Debian 包的环境。
+当前版本：**1.1.13**。普通现场机器推荐安装版本匹配的 Ubuntu 20.04 `amd64 .deb`；包内已经包含 Python、PySide6 和应用程序，APT 会按包元数据补齐 Qt/XCB/Wayland 系统库。本版本新增实机确认的 B0 `CH + AA` 兼容校验，修复 TCP 已连接但四路状态始终查询失败的问题。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui-preview-dark.png">
@@ -81,8 +81,8 @@ _两套主题使用相同的 1280×840 紧凑布局；截图均连接本地模�
 从 [GitHub Releases](https://github.com/85256638/corx-relay-debugger/releases) 下载同一版本的 `.deb` 和 `.deb.sha256`，在下载目录执行：
 
 ```bash
-sha256sum -c corx-relay-debugger_1.1.12-1_amd64.deb.sha256
-sudo apt install ./corx-relay-debugger_1.1.12-1_amd64.deb
+sha256sum -c corx-relay-debugger_1.1.13-1_amd64.deb.sha256
+sudo apt install ./corx-relay-debugger_1.1.13-1_amd64.deb
 ```
 
 安装后可从应用菜单打开“科星继电器调试工具”，也可以在终端运行：
@@ -205,6 +205,7 @@ Qt 用户设置会保存浅色/深色主题、窗口大小、日志分区位置�
 | 按钮变为“断开” | TCP 套接字已连接；UDP 模式表示本地会话已就绪 | 否，只证明网络会话已建立 |
 | 黄色“已连接 · 验证中” | 正在等待连接后的首次自动查询 | 否 |
 | 绿色“通讯正常” | 已收到并正确解析符合当前请求的科星或 Modbus 响应 | 是 |
+| 蓝色“兼容校验” | B0 帧首校验字节 CH 正确，但现场固件使用固定 `AA` 尾字节；帧结构、地址和四路状态范围均已验证 | 是，使用实机兼容校验 |
 | 蓝色“通讯已建立 · 固件无校验” | B0 帧结构、地址和状态范围有效，但固件按文档允许的方式返回 `00 00`、未提供校验 | 已确认协议响应；状态未经校验 |
 | 黄色“设备有响应/需核对” | 收到有效拒绝、主动上传或其他需人工核对的响应 | 设备可达，但本次操作不算成功 |
 | 红色“通讯异常” | 超时、无法解析、错误校验或请求失败 | 否 |
@@ -250,7 +251,7 @@ corx-relay-simulator
 
 ## 协议可靠性说明
 
-用户提供的 Word 文件名明确标注“（不推荐）”。其中 A1 明确开关控制与 B0 状态查询的格式自洽，并与 Windows 配套软件中的精确命令一致。文档还明确写明网络设备的 B0 校验“可以不计算”，因此本工具只把精确的 `00 00` 识别为省略校验；任何非零错误校验仍会拒绝，错误地址和超出四路的状态位也不会更新界面。33/35/44 高级动作依赖厂商软件预设时间，且文档示例存在复制错误，因此本工具没有用它们实现默认顺序控制，而是按间隔逐路发送 A1 明确状态帧。
+用户提供的 Word 文件名明确标注“（不推荐）”。其中 A1 明确开关控制与 B0 状态查询的格式自洽，并与 Windows 配套软件中的精确命令一致。文档明确写明网络设备的 B0 校验“可以不计算”；实机抓包进一步确认部分 CX-5104E-L 固件返回“正确 CH + 固定 `AA` 尾字节”。本工具只接受完整 CH/CL、精确 `00 00` 或实机确认的“正确 CH + `AA`”三种模式；其他非零错误校验、错误地址和超出四路的状态位仍会拒绝。33/35/44 高级动作依赖厂商软件预设时间，且文档示例存在复制错误，因此本工具没有用它们实现默认顺序控制，而是按间隔逐路发送 A1 明确状态帧。
 
 Word 仅宣称支持 Modbus TCP，没有提供线圈表。这里的线圈地址 `0..7`、Unit ID `1` 和功能码向量来自用户提供的 Windows 软件静态分析，界面允许修改线圈起址和 Unit ID。详细证据与命令表见 [协议说明](docs/protocol-notes.md)。
 
@@ -300,8 +301,8 @@ bash scripts/build_deb.sh
 主要产物为：
 
 ```text
-dist/corx-relay-debugger_1.1.12-1_amd64.deb
-dist/CORX-Relay-Debugger-linux-x86_64-v1.1.12.tar.gz
+dist/corx-relay-debugger_1.1.13-1_amd64.deb
+dist/CORX-Relay-Debugger-linux-x86_64-v1.1.13.tar.gz
 ```
 
 两者都使用 PyInstaller onedir 运行时，目标机无需安装 Python。`.deb` 额外提供 APT 依赖解析、应用菜单、版本化升级和标准卸载。完整发布流程见 [RELEASING.md](RELEASING.md)。

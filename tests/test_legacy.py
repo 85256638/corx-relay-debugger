@@ -6,6 +6,7 @@ from corx_relay_tool.domain import (
     LegacyAck,
     LegacyActiveUpload,
     LegacyRelayStatus,
+    RelayState,
 )
 from corx_relay_tool.protocol import (
     LEGACY_PROFILE_PROVISIONAL,
@@ -88,6 +89,27 @@ class LegacyBuilderGoldenVectorTests(unittest.TestCase):
 
 
 class LegacyParserGoldenVectorTests(unittest.TestCase):
+    def test_status_model_preserves_checksum_verified_constructor_api(self) -> None:
+        state = RelayState(mask=0, channel_count=4)
+        positional = LegacyRelayStatus(1, state, b"frame", False)
+        keyword = LegacyRelayStatus(
+            address=1,
+            state=state,
+            raw=b"frame",
+            checksum_verified=False,
+        )
+        for response in (positional, keyword):
+            self.assertFalse(response.checksum_verified)
+            self.assertEqual(response.checksum_mode, "omitted")
+            self.assertFalse(response.payload_checksum_verified)
+
+    def test_status_model_rejects_invalid_or_inconsistent_checksum_mode(self) -> None:
+        state = RelayState(mask=0, channel_count=4)
+        with self.assertRaisesRegex(ValueError, "unsupported legacy checksum mode"):
+            LegacyRelayStatus(1, state, b"frame", False, "unknown")
+        with self.assertRaisesRegex(ValueError, "must be true exactly"):
+            LegacyRelayStatus(1, state, b"frame", True, "first_byte_aa_tail")
+
     def test_ascii_ack(self) -> None:
         response = LegacyCodec.parse_response(b"OK!\r\n")
 
@@ -106,6 +128,8 @@ class LegacyParserGoldenVectorTests(unittest.TestCase):
         self.assertEqual(response.mask, 0x05)
         self.assertEqual(response.state.channels, (True, False, True, False))
         self.assertTrue(response.checksum_verified)
+        self.assertTrue(response.payload_checksum_verified)
+        self.assertEqual(response.checksum_mode, "double")
 
     def test_b0_zero_checksum_requires_explicit_opt_in(self) -> None:
         frame = parse_hex("AA BB B0 01 00 05 0D 00 00")
@@ -119,7 +143,54 @@ class LegacyParserGoldenVectorTests(unittest.TestCase):
         )
         self.assertIsInstance(response, LegacyRelayStatus)
         self.assertFalse(response.checksum_verified)
+        self.assertFalse(response.payload_checksum_verified)
+        self.assertEqual(response.checksum_mode, "omitted")
         self.assertEqual(response.state.channels, (True, False, True, False))
+
+    def test_b0_field_aa_tail_requires_narrow_explicit_opt_in(self) -> None:
+        captured = parse_hex("AA BB B0 01 00 0F 0D CD AA")
+        with self.assertRaises(ChecksumError):
+            LegacyCodec.parse_response(captured)
+
+        for mask in range(0x10):
+            checksum_first = (0xB0 + 0x01 + mask + 0x0D) & 0xFF
+            frame = bytes(
+                (0xAA, 0xBB, 0xB0, 0x01, 0x00, mask, 0x0D, checksum_first, 0xAA)
+            )
+            with self.subTest(mask=mask):
+                response = LegacyCodec.parse_response(
+                    frame,
+                    allow_aa_tail_status_checksum=True,
+                    expected_address=1,
+                )
+                self.assertEqual(response.mask, mask)
+                self.assertEqual(response.checksum_mode, "first_byte_aa_tail")
+                self.assertFalse(response.checksum_verified)
+                self.assertTrue(response.payload_checksum_verified)
+
+    def test_b0_aa_tail_mode_rejects_unobserved_or_invalid_variants(self) -> None:
+        invalid_checksums = (
+            "AA BB B0 01 00 0F 0D CC AA",
+            "AA BB B0 01 00 0F 0D CD AB",
+        )
+        for frame in invalid_checksums:
+            with self.subTest(frame=frame), self.assertRaises(ChecksumError):
+                LegacyCodec.parse_response(
+                    parse_hex(frame), allow_aa_tail_status_checksum=True
+                )
+
+        with self.assertRaises(FrameFormatError):
+            LegacyCodec.parse_response(
+                parse_hex("AA BB B0 02 00 0F 0D CE AA"),
+                allow_aa_tail_status_checksum=True,
+                expected_address=1,
+            )
+        with self.assertRaises(FrameFormatError):
+            LegacyCodec.parse_response(
+                parse_hex("AA BB B0 01 00 10 0D CE AA"),
+                allow_aa_tail_status_checksum=True,
+                expected_address=1,
+            )
 
     def test_b0_opt_in_still_rejects_corruption_address_and_mask(self) -> None:
         with self.assertRaises(ChecksumError):
